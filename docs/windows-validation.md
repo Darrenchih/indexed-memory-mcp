@@ -1,5 +1,8 @@
 # Windows Codex validation (2026-11-18)
 
+Historical baseline snapshot. The later physical reboot acceptance is recorded
+in [reliability acceptance](reliability-validation.md).
+
 Baseline: `751b5c09bb88d7ac3e9bd44cf845ce805b7a6fbd`.
 Python 3.12, local Codex CLI reports 0.165.0. Real desktop-created blank
 conversations loaded the installed Skill without a manual skill mention and

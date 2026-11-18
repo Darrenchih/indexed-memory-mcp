@@ -39,6 +39,6 @@ Files: skills/indexed-memory/SKILL.md, tests/agent_cases.json, scripts/evaluate_
 - [x] Install verified files; perform actual desktop blank-conversation tests separately.
 
 ### Task 4: Restart acceptance, review and deliver
-- [ ] Inspect desktop lifecycle and safe recovery boundary; persist evidence before any restart. Observe true shutdown/relaunch if the environment supports recovery; report any external blocker precisely.
+- [x] Inspect desktop lifecycle and safe recovery boundary; persist evidence before any restart. Observe true shutdown/relaunch if the environment supports recovery; report any external blocker precisely.
 - [x] Restore global registration to the empty production database; verify file hashes, all tests, clean commits, and export review patch/report.
 - [x] One fresh whole-branch reviewer, resolve significant findings with regression tests.

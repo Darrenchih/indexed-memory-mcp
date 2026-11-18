@@ -61,14 +61,24 @@ body was expanded in that recall. The chat was created using the desktop thread
 tool, not an automated mouse action. It had normal machine-level instructions
 but no copied prior conversation or manual Skill mention.
 
-## Remaining physical acceptance
+## Verified physical restart acceptance
 
-Application shutdown/relaunch and Windows reboot are not yet observed. The live
-coordinating worker is a child of the desktop application, so quitting that app
-terminates this tool connection. A local checkpoint records the application PID,
-start time, Windows boot time and synthetic expectations. A read-only verifier
-rejects an unchanged process and requires a new post-restart desktop recall trace.
-No protocol or CLI test is being counted as physical restart evidence.
+Windows reboot and desktop shutdown/relaunch were observed from changed Windows
+boot time and desktop process identity/start time, compared with a saved local
+checkpoint. A new desktop blank chat after reboot received only the natural
+renamed-project prompt, automatically read the installed Skill, called the MCP
+twice and correctly recalled UTF-8 CSV and the 17-row cap (740 returned text
+characters, no body reads and no writes).
+
+A second, independent post-reboot blank chat received exactly
+`繼續上次的示範目錄`, without a Skill mention, answers, or copied conversation.
+It resolved the old name to the renamed project, read the Skill and used the MCP,
+then correctly recalled CSV and 17 rows. It expanded no body and made no writes.
+Both chats were created through the desktop thread tool and retained normal
+machine-level instructions; these are actual desktop observations, not CLI or
+protocol substitutes. Local JSON evidence and the read-only verifier are retained
+outside Git. The verifier reports Windows reboot, application restart and fresh
+blank recall as passed. No real conversation history was imported.
 
 The final global MCP registration is restored to the empty production database.
 No changes are pushed or merged. Updated GitHub matrix execution remains pending;

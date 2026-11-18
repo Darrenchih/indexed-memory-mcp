@@ -50,8 +50,11 @@ Test duplicate names, Chinese aliases, temporary exceptions, and permanent
 corrections in that synthetic database only. Do not import real conversations.
 
 Desktop blank-conversation auto-discovery was observed with Codex 0.165.0 on
-Windows. Full desktop shutdown/relaunch and OS reboot remain separate checks;
-neither is established by a successful stdio restart test.
+Windows. Follow-up validation observed an actual Windows reboot and desktop
+relaunch, then verified automatic Skill loading and MCP calls in new blank chats
+using both a renamed project alias and the original short resume phrase. See
+[the reliability acceptance report](docs/reliability-validation.md). A stdio
+restart alone does not establish this desktop behavior.
 
 For another MCP client, configure a local stdio server with Python as the
 command and the absolute path to `indexed_memory.py` as the first argument.
