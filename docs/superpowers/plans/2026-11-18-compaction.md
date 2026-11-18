@@ -35,3 +35,5 @@
 - [x] Commit, export patch/report/evidence; distinguish desktop versus standalone app-server proof and deterministic hook execution versus semantic reliability.
 
 Production discovery confirmed all three hooks untrusted. No trust was modified; desktop approval and its post-approval smoke test remain pending. Implementation, isolated runtime acceptance and delivery are complete.
+
+Post-approval: all three hooks trusted/enabled; ordinary user-hook app-server startup+compaction smoke passed without bypass. Production DB remains empty. See docs/compaction-verification.md.

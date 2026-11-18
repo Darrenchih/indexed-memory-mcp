@@ -36,3 +36,12 @@ Windows PowerShell5.1 installer with -EnableRecoveryHooks succeeded. Read-only h
 Full offline suite passed: ten test scripts, including65 unittest cases plus protocol and eight retrieval scenarios. Fresh code review findings fixed with regression coverage. Earlier blank desktop-chat/reboot acceptance belongs to the previous report; it does not establish approval of these new hooks. Finite successful tests do not guarantee every future model decision, automatic compaction or host version. Native agent-desktop frontmatter warning and Windows plugin long-path sync warning were observed in isolated host stderr; they did not stop these test runs and unrelated installations were not altered.
 
 Evidence: compaction-isolated-baseline/results.json, compaction-isolated-final/results.json, installed-recovery-discovery/hooks.json. Raw synthetic events remain outside Git. Official semantics: https://learn.chatgpt.com/docs/hooks and https://learn.chatgpt.com/docs/app-server.
+
+
+## Post-approval verification — 2026-11-18
+
+After the user authorized activation, normal CLI /hooks showed Trusted and a fresh app-server hooks/list confirmed all three user recovery handlers trusted and enabled. No trust-file edits or bypass flag were used. A new ephemeral session used the normal user hook configuration and a disposable synthetic MCP database override. SessionStart ran successfully at startup and after an actual compaction; UserPromptSubmit and PostToolUse also completed. Initial CSV/17 recall and fresh JSON/23 recall after compaction both passed, with actual MCP evidence, zero body reads and no MCP errors. The latter returned351 text characters in one call. Production DB was checked again: zero memory records and zero scope identities.
+
+This closes the pending production trust activation step. Runtime proof uses the installed desktop backend through public app-server with ordinary user hooks, not a separately created desktop UI conversation. The earlier six-compaction isolated regression remains the repeated-compaction evidence. Unrelated pre-existing cad MCP startup warning was observed and left unchanged.
+
+Evidence outside Git: approved-recovery/hooks.json and approved-recovery/runtime/results.json.
