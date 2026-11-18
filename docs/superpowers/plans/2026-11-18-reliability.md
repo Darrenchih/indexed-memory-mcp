@@ -22,23 +22,23 @@
 ### Task 1: Stable scopes, bounded reads, version semantics
 Files: indexed_memory.py, tests/test_reliability.py, tests/test_indexed_memory.py.
 Interfaces: scope_upsert(scope,name,source,aliases=[],paths=[]); scope_search(query,limit=5,max_chars=4000); search(...,max_chars=4000); read(id,max_chars=4000,offset=0); amend(id,note,summary,source,lifetime='long_term'); save/correct lifetime defaults long_term.
-- [ ] Write and run failing tests for scope rename/relocation/collisions, exact budgets/chunking, session rejection, amendments, legacy upgrade, concurrent corrections and retry.
-- [ ] Implement additive schema and interfaces, expose MCP tools, retain original API behavior.
-- [ ] Run original protocol, retrieval, and reliability tests; commit.
+- [x] Write and run failing tests for scope rename/relocation/collisions, exact budgets/chunking, session rejection, amendments, legacy upgrade, concurrent corrections and retry.
+- [x] Implement additive schema and interfaces, expose MCP tools, retain original API behavior.
+- [x] Run original protocol, retrieval, and reliability tests; commit.
 
 ### Task 2: Maintenance and installation
 Files: memory_admin.py, tests/test_maintenance.py, install.ps1, README.md.
 Interfaces: CLI check --db PATH; backup --db PATH --to NEW; restore --from BACKUP --to NEW; diagnose --db PATH.
-- [ ] Write and run failing tests for absent/corrupt DB, consistent backup, restore to new file, occupied/same target rejection, FTS consistency and no content in diagnostics.
-- [ ] Implement CLI and stable-path installer, document recovery; run full suite; commit.
+- [x] Write and run failing tests for absent/corrupt DB, consistent backup, restore to new file, occupied/same target rejection, FTS consistency and no content in diagnostics.
+- [x] Implement CLI and stable-path installer, document recovery; run full suite; commit.
 
 ### Task 3: Skill and repeated synthetic agent evaluation
 Files: skills/indexed-memory/SKILL.md, tests/agent_cases.json, scripts/evaluate_agents.py.
-- [ ] Preserve baseline server/Skill outside Git; define literal expected scopes/formats/limits and allowed writes for each case.
-- [ ] Test baseline before wording changes, update bounded summary-first recall, identities and change semantics, run same cases repeatedly; inspect traces, commit.
-- [ ] Install verified files; perform actual desktop blank-conversation tests separately.
+- [x] Preserve baseline server/Skill outside Git; define literal expected scopes/formats/limits and allowed writes for each case.
+- [x] Test baseline before wording changes, update bounded summary-first recall, identities and change semantics, run same cases repeatedly; inspect traces, commit.
+- [x] Install verified files; perform actual desktop blank-conversation tests separately.
 
 ### Task 4: Restart acceptance, review and deliver
 - [ ] Inspect desktop lifecycle and safe recovery boundary; persist evidence before any restart. Observe true shutdown/relaunch if the environment supports recovery; report any external blocker precisely.
-- [ ] Restore global registration to the empty production database; verify file hashes, all tests, clean commits, and export review patch/report.
-- [ ] One fresh whole-branch reviewer, resolve significant findings with regression tests.
+- [x] Restore global registration to the empty production database; verify file hashes, all tests, clean commits, and export review patch/report.
+- [x] One fresh whole-branch reviewer, resolve significant findings with regression tests.
