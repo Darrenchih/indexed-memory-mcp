@@ -48,7 +48,9 @@ with tempfile.TemporaryDirectory() as temp:
         call("memory_write", **record), call("memory_write", **record),
         call("memory_write", **other), call("memory_write", **dict(record, kind="invented")),
     )
-    assert len(tools["tools"]) == 4
+    assert {"memory_search", "memory_read", "memory_write", "memory_correct"} <= {
+        item["name"] for item in tools["tools"]
+    }
     assert data(empty)["matches"] == []
     original = data(new)["id"]
     assert data(repeat) == dict(id=original, created=False, status="current")
