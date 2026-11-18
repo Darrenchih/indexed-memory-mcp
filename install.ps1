@@ -14,7 +14,7 @@ c=sqlite3.connect(':memory:')
 c.execute("CREATE VIRTUAL TABLE probe USING fts5(text, tokenize='trigram')")
 c.close()
 '@
-& $pythonExe -c $sqliteProbe
+$sqliteProbe | & $pythonExe -
 if ($LASTEXITCODE -ne 0) { throw 'Python 3.12+ with SQLite FTS5 trigram is required.' }
 $InstallDirectory = [IO.Path]::GetFullPath($InstallDirectory)
 $DatabasePath = [IO.Path]::GetFullPath($DatabasePath)

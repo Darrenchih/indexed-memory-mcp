@@ -121,9 +121,11 @@ python $admin backup --db $db --to C:\memory-backups\memory-20261118.sqlite3
 python $admin restore --from C:\memory-backups\memory-20261118.sqlite3 --to C:\memory-backups\restored.sqlite3
 ```
 
-Backup and restore refuse existing destination files, including the live DB.
+Backup and restore refuse existing destination files, symlinks and SQLite
+sidecars, including the live DB. SQLite writes only a private staging snapshot;
+the final destination is exclusively created without opening its sidecars.
 To use a restored database, register its path with `codex mcp add` and start a
-new session. Health checks validate SQLite, version foreign keys and the FTS
+new session. Health checks validate the supported schema, SQLite, version foreign keys and the FTS
 external-content index. The FTS integrity command requires database write access;
 it is rolled back without changing records. Diagnostics return runtime and file
 status, never record bodies. A missing file is not created by maintenance.
@@ -137,7 +139,7 @@ prior names and paths. Paths are identifiers, not permission to scan directories
 Existing records work without registration. Never use a display name as proof
 that two projects are identical.
 
-`memory_search` and `memory_scope_search` default to 4000 serialized response
+`memory_search` and `memory_scope_search` default to 4000 serialized content-text
 characters and five matches; `max_chars` accepts 512 through 16000. Truncated
 candidate sets are flagged; they are not proof of unique identity. Search entries
 remain whole and contain no body. `memory_read` defaults to 4000 characters and
@@ -166,5 +168,11 @@ synthetic database per case, ignores user MCP configuration, and does not alter
 production registration. Run it with the installed companion Skill; preserve a
 baseline Skill/server to compare versions. Results include actual MCP calls,
 expected constraints, forbidden writes, returned characters and tool failures.
+Zero runs, unknown cases and output paths inside the checkout are rejected.
 Saved transcripts belong outside the checkout. CLI results are not desktop
 restart or reboot evidence; desktop acceptance is recorded separately.
+
+The character budget covers the serialized JSON document in MCP `content[0].text`,
+including its metadata and escaped body. It excludes the surrounding MCP and
+JSON-RPC wire envelopes. Identity search also cross-checks unregistered current
+record scopes, so partial registration cannot hide a same-name legacy project.

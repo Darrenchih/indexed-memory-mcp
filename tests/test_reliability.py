@@ -7,6 +7,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from indexed_memory import Memory, dispatch
@@ -47,6 +48,60 @@ class ReliabilityTests(unittest.TestCase):
         result = self.memory.scope_search('共同名稱', limit=1)
         self.assertTrue(result['truncated'])
         self.assertTrue(result['ambiguous'])
+
+    def test_quoted_alias_is_literal_and_scope_index_stays_compact(self):
+        self.memory.scope_upsert('project:quoted', 'Current name', 'Synthetic', aliases=['旧"别名'])
+        self.assertEqual(self.memory.scope_search('旧"别名')['matches'][0]['scope'], 'project:quoted')
+        for i in range(2):
+            aliases = [('alias-'+str(i)+'-'+str(j)+'-').ljust(290,'x') for j in range(18)]
+            self.memory.scope_upsert('project:many', 'Many aliases', 'Synthetic', aliases=aliases)
+        value = self.memory.scope_search('Many aliases')
+        self.assertEqual(value['matches'][0]['scope'], 'project:many')
+        self.assertLessEqual(len(json.dumps(value,ensure_ascii=False)), 4000)
+
+    def test_partial_registration_still_disambiguates_legacy_same_name(self):
+        for suffix in ('alpha','beta'):
+            self.memory.save(**dict(RECORD,scope='project:'+suffix,tags=['Atlas']))
+        self.memory.scope_upsert('project:alpha','Atlas','Synthetic')
+        result=self.memory.scope_search('Atlas')
+        self.assertEqual({m['scope'] for m in result['matches']},{'project:alpha','project:beta'})
+        self.assertTrue(result['ambiguous'])
+
+    def test_exact_stable_scope_does_not_match_another_scope_prefix(self):
+        self.memory.scope_upsert('project:alpha','Atlas','Synthetic')
+        self.memory.scope_upsert('project:alpha-tools','Atlas tools','Synthetic')
+        result=self.memory.scope_search('project:alpha')
+        self.assertEqual([m['scope'] for m in result['matches']],['project:alpha'])
+        self.assertFalse(result['ambiguous'])
+
+    def test_legacy_backslash_path_and_multiword_alias_remain_searchable(self):
+        self.memory.save(**dict(RECORD,tags=['C:\\Repo\\Legacy']))
+        self.assertEqual(len(self.memory.search('C:\\Repo\\Legacy')['matches']),1)
+        self.memory.scope_upsert('project:alpha','Dahlia','Synthetic')
+        self.assertEqual(len(self.memory.search('Dahlia secondary')['matches']),1)
+
+    def test_interrupted_migration_rolls_back_schema_and_backfill(self):
+        first=self.memory.save(**RECORD)['id']
+        replacement={k:v for k,v in RECORD.items() if k!='scope'}
+        second=self.memory.correct(first,**dict(replacement,body='JSON'))['id']
+        self.memory.db.close()
+        with closing(sqlite3.connect(self.path)) as c:
+            c.execute('alter table memory drop column change_type'); c.commit()
+        real_connect=sqlite3.connect
+        opened=[]
+        def denied_connect(*args,**kwargs):
+            c=real_connect(*args,**kwargs); opened.append(c)
+            def authorize(action,table,column,*_):
+                return sqlite3.SQLITE_DENY if action==sqlite3.SQLITE_UPDATE and table=='memory' and column=='change_type' else sqlite3.SQLITE_OK
+            c.set_authorizer(authorize)
+            return c
+        try:
+            with patch('indexed_memory.sqlite3.connect',side_effect=denied_connect):
+                with self.assertRaises(sqlite3.DatabaseError): Memory(self.path)
+        finally:
+            for c in opened: c.close()
+        self.memory=Memory(self.path)
+        self.assertEqual(self.memory.read(second)['change_type'],'replacement')
 
     def test_search_serialized_budget_and_no_full_bodies(self):
         for i in range(10):
@@ -122,6 +177,8 @@ class ReliabilityTests(unittest.TestCase):
 
     def test_legacy_schema_migrates_without_rewriting_records(self):
         first = self.memory.save(**RECORD)['id']
+        replacement = {k:v for k,v in RECORD.items() if k!='scope'}
+        second = self.memory.correct(first, **dict(replacement, body='JSON'))['id']
         self.memory.db.close()
         with closing(sqlite3.connect(self.path)) as db:
             # A pre-upgrade database has no change_type column.
@@ -131,6 +188,7 @@ class ReliabilityTests(unittest.TestCase):
         self.memory = Memory(self.path)
         self.assertEqual(self.memory.read(first)['body'], RECORD['body'])
         self.assertEqual(self.memory.read(first)['change_type'], 'original')
+        self.assertEqual(self.memory.read(second)['change_type'], 'replacement')
 
     def test_mcp_validates_budget_and_exposes_new_tools(self):
         tools = dispatch(self.memory, {'id':1,'method':'tools/list'})['result']['tools']
@@ -139,6 +197,12 @@ class ReliabilityTests(unittest.TestCase):
         response = dispatch(self.memory, {'id':1,'method':'tools/call','params':{
             'name':'memory_search','arguments':{'scope':'project:alpha','max_chars':0}}})
         self.assertTrue(response['result']['isError'])
+        identifier=self.memory.save(**dict(RECORD,body='"'*1500))['id']
+        chunk=dispatch(self.memory, {'id':2,'method':'tools/call','params':{
+            'name':'memory_read','arguments':{'id':identifier,'max_chars':1000}}})['result']
+        self.assertFalse(chunk.get('isError',False))
+        self.assertLessEqual(len(chunk['content'][0]['text']),1000)
+        self.assertTrue(json.loads(chunk['content'][0]['text'])['body_truncated'])
 
 
 if __name__ == '__main__':

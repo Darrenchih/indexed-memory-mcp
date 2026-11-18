@@ -162,13 +162,12 @@ class Memory:
             );
         """)
         # Additive migration: preserve all existing IDs, bodies and version links.
-        if "change_type" not in {row[1] for row in self.db.execute("PRAGMA table_info(memory)")}:
-            try:
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            if "change_type" not in {row[1] for row in self.db.execute("PRAGMA table_info(memory)")}:
                 self.db.execute("ALTER TABLE memory ADD COLUMN change_type TEXT NOT NULL DEFAULT 'original'")
-            except sqlite3.OperationalError:
-                if "change_type" not in {row[1] for row in self.db.execute("PRAGMA table_info(memory)")}:
-                    raise
-        self.db.commit()
+                self.db.execute("UPDATE memory SET change_type='replacement' "
+                                "WHERE supersedes IS NOT NULL AND change_type='original'")
 
     @staticmethod
     def bounded_matches(matches, max_chars, more=False, scope_results=False):
@@ -209,14 +208,38 @@ class Memory:
 
     def scope_search(self, query, limit=5, max_chars=4000):
         term = normalized(query.replace('\\', '/'))
+        raw_term = normalized(query)
+        escaped = json.dumps(term, ensure_ascii=False)[1:-1]
+        exact = self.db.execute("SELECT * FROM scope_identity WHERE scope=?", (raw_term,)).fetchone()
+        legacy_exact = self.db.execute("SELECT 1 FROM memory WHERE scope=? LIMIT 1", (raw_term,)).fetchone()
+        if raw_term.startswith(("project:", "workspace:")) and (exact or legacy_exact):
+            rows = [exact] if exact else []
+            legacy_scopes = [raw_term] if not exact else []
+            more = False
+        else:
+            # Include unregistered current records during gradual adoption;
+            # registration alone cannot prove that a display name is unique.
+            rows = self.db.execute("""SELECT * FROM scope_identity
+                WHERE instr(scope, ?) OR instr(lower(name), ?) OR instr(aliases, ?) OR instr(paths, ?)
+                ORDER BY scope LIMIT ?""", (term, term, escaped, escaped, limit + 1)).fetchall()
+            legacy_rows = self.db.execute("""SELECT DISTINCT m.scope FROM memory m
+                LEFT JOIN memory newer ON newer.supersedes=m.id
+                WHERE newer.id IS NULL AND
+                    (instr(m.search_text, ?) OR instr(m.search_text, ?) OR instr(m.search_text, ?))
+                ORDER BY m.scope LIMIT ?""",
+                (raw_term, term, term.replace('/', '\\'), limit + 1)).fetchall()
+            legacy_scopes = [r["scope"] for r in legacy_rows]
+            more = len(rows) > limit or len(legacy_rows) > limit
         # instr avoids LIKE wildcard interpretation; no filesystem scanning.
-        rows = self.db.execute("""SELECT * FROM scope_identity
-            WHERE instr(scope, ?) OR instr(lower(name), ?) OR instr(aliases, ?) OR instr(paths, ?)
-            ORDER BY CASE WHEN scope=? THEN 0 ELSE 1 END, scope LIMIT ?""",
-            (term, term, term, term, term, limit + 1)).fetchall()
-        matches = [{**dict(row), "aliases": json.loads(row["aliases"]),
-                    "paths": json.loads(row["paths"])} for row in rows[:limit]]
-        return self.bounded_matches(matches, max_chars, len(rows) > limit, True)
+        # Identity lookup is another compact index, not a dump of every old path.
+        candidates = {scope: {"scope": scope, "registered": False} for scope in legacy_scopes}
+        for row in rows:
+            aliases = [a for a in json.loads(row["aliases"]) if term in a]
+            paths = [p for p in json.loads(row["paths"]) if term in p]
+            candidates[row["scope"]] = {"scope": row["scope"], "name": row["name"], "source": row["source"],
+                                        "aliases": aliases[:2], "paths": paths[:1], "registered": True}
+        matches = [candidates[scope] for scope in sorted(candidates)]
+        return self.bounded_matches(matches[:limit], max_chars, more or len(matches) > limit, True)
 
     @staticmethod
     def entry(row):
@@ -271,14 +294,17 @@ class Memory:
             parameters.append(kind)
         if not include_history:
             filters.append("newer.id IS NULL")
-        terms = list(dict.fromkeys(re.split(r"\s+", normalized(query.replace('\\', '/'))))) if query else []
+        # Keep lexical backslashes for legacy indexes; normalize identity paths
+        # independently. Both candidate filtering and ranking use OR tokens.
+        terms = list(dict.fromkeys(re.split(r"\s+", normalized(query)))) if query else []
+        alias_terms = [json.dumps(term.replace('\\', '/'), ensure_ascii=False)[1:-1] for term in terms]
         # Two-character terms are common in Chinese and are below the trigram minimum.
         if terms and all(len(term) >= 3 for term in terms):
+            identity_clause = " OR ".join("instr(aliases, ?) OR instr(paths, ?)" for _ in alias_terms)
             filters.append("(m.id IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?) "
-                           "OR m.scope IN (SELECT scope FROM scope_identity WHERE "
-                           "instr(aliases, ?) OR instr(paths, ?)))")
-            phrase = normalized(query.replace('\\', '/'))
-            parameters.extend((" OR ".join('"' + term.replace('"', '""') + '"' for term in terms), phrase, phrase))
+                           "OR m.scope IN (SELECT scope FROM scope_identity WHERE " + identity_clause + "))")
+            parameters.append(" OR ".join('"' + term.replace('"', '""') + '"' for term in terms))
+            parameters.extend(value for term in alias_terms for value in (term, term))
         scores = []
         for term in terms:
             scores.append("CASE WHEN instr(m.search_text, ?) > 0 OR EXISTS "
@@ -295,7 +321,7 @@ class Memory:
             )
             SELECT * FROM candidates WHERE score > 0 OR ? = 0
             ORDER BY score DESC, id DESC LIMIT ?
-        """, (*(value for term in terms for value in (term, term, term)),
+        """, (*(value for term, alias in zip(terms, alias_terms) for value in (term, alias, alias)),
                *parameters, len(terms), limit + 1)).fetchall()
         return self.bounded_matches([self.entry(row) for row in rows[:limit]], max_chars, len(rows) > limit)
 

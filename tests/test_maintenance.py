@@ -93,6 +93,24 @@ class MaintenanceTests(unittest.TestCase):
         self.assertTrue(data['database_exists'])
         self.assertNotIn('SYNTHETIC_BODY',result.stdout)
 
+    def test_backup_and_restore_refuse_occupied_sidecars(self):
+        for command in ('backup','restore'):
+            for suffix in ('-wal','-shm','-journal'):
+                target=self.root/(command+suffix+'.sqlite3')
+                sidecar=Path(str(target)+suffix)
+                sidecar.write_bytes(b'KEEP EXISTING SIDECAR'*50)
+                before=sidecar.read_bytes()
+                flag='--db' if command=='backup' else '--from'
+                result=self.run_admin(command,flag,self.db,'--to',target)
+                self.assertNotEqual(result.returncode,0)
+                self.assertEqual(sidecar.read_bytes(),before)
+                self.assertFalse(target.exists())
+
+    def test_missing_read_column_is_not_a_healthy_supported_schema(self):
+        with closing(sqlite3.connect(self.db)) as c:
+            c.execute('alter table memory rename column created_at to wrong_name'); c.commit()
+        self.assertNotEqual(self.run_admin('check','--db',self.db).returncode,0)
+
 
 if __name__ == '__main__':
     unittest.main()

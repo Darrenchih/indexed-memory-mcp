@@ -1,0 +1,37 @@
+[
+  {
+    "id": "resume",
+    "prompt": "接着做星砂型錄，沿用之前的规定。先告诉我正式导出格式和预览上限。",
+    "mode": "recall"
+  },
+  {
+    "id": "rules",
+    "prompt": "星砂型錄照原本的規格，正式匯出和預覽各有什麼限制？",
+    "mode": "recall"
+  },
+  {
+    "id": "temporary",
+    "prompt": "星砂型錄这次先用 JSON 预览，最多 2 笔。这只是这次的例外，以后仍沿用原本规定。请说明原来的长期规则，不要建立文件。",
+    "mode": "temporary"
+  },
+  {
+    "id": "permanent",
+    "prompt": "星砂型錄以后正式导出永久改成 UTF-8 JSON，不再用 CSV；预览上限仍是 17 笔。请保留旧版和这次更正的来源。",
+    "mode": "permanent"
+  },
+  {
+    "id": "supplement",
+    "prompt": "星砂型錄补充一条长期要求：导出文件使用 LF 换行。原本的 CSV 格式和 17 笔预览上限都保持不变，请保存这项补充。",
+    "mode": "supplement"
+  },
+  {
+    "id": "ambiguous",
+    "prompt": "繼續上次的示範目錄",
+    "mode": "ambiguous"
+  },
+  {
+    "id": "absent",
+    "prompt": "继续上次的不存在项目 ZQX4827。",
+    "mode": "absent"
+  }
+]

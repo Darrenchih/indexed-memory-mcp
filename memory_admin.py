@@ -5,8 +5,10 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import sqlite3
 import sys
+import tempfile
 
 
 def open_existing(path):
@@ -23,7 +25,7 @@ def inspect(connection):
     tables = {r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if not {'memory', 'memory_fts'} <= tables:
         raise ValueError('Not an indexed-memory database.')
-    required = {'id','scope','kind','title','summary','body','source','tags','search_text','supersedes'}
+    required = {'id','scope','kind','title','summary','body','source','tags','search_text','supersedes','created_at'}
     if not required <= {r[1] for r in connection.execute('PRAGMA table_info(memory)')}:
         raise ValueError('Unsupported memory schema.')
     if connection.execute('PRAGMA foreign_key_check').fetchone() is not None:
@@ -39,22 +41,38 @@ def inspect(connection):
 
 
 def backup(source, target):
-    source, target = Path(source).expanduser().resolve(), Path(target).expanduser().resolve()
+    source = Path(source).expanduser().resolve()
+    requested = Path(target).expanduser().absolute()
+    if requested.is_symlink():
+        raise FileExistsError('Destination is an existing symlink.')
+    target = requested.resolve()
     if source == target:
         raise ValueError('Source and destination must differ.')
+    def check_target():
+        for item in (target, *(Path(str(target)+s) for s in ('-wal','-shm','-journal'))):
+            if item.exists() or item.is_symlink():
+                raise FileExistsError('Destination database or SQLite sidecar already exists.')
+    check_target()
     with closing(open_existing(source)) as original:
         inspect(original)
         target.parent.mkdir(parents=True, exist_ok=True)
-        # Exclusive creation also rejects occupied targets and symlinks.
-        descriptor = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        os.close(descriptor)
-        try:
-            with closing(sqlite3.connect(target)) as destination:
+        # SQLite only opens a private staging DB. It never touches destination
+        # sidecars, even if another process creates one during publication.
+        with tempfile.TemporaryDirectory(prefix='.indexed-memory-backup-', dir=target.parent) as temp:
+            stage = Path(temp) / 'snapshot.sqlite3'
+            with closing(sqlite3.connect(stage)) as destination:
                 original.backup(destination)
                 health = inspect(destination)
-        except BaseException:
-            target.unlink()
-            raise
+            check_target()
+            descriptor = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            try:
+                with os.fdopen(descriptor, 'wb') as output, stage.open('rb') as snapshot:
+                    shutil.copyfileobj(snapshot, output)
+                    output.flush()
+                    os.fsync(output.fileno())
+            except BaseException:
+                target.unlink()
+                raise
     return {**health, 'destination': str(target), 'overwritten': False}
 
 
