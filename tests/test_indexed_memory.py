@@ -81,4 +81,15 @@ with tempfile.TemporaryDirectory() as temp:
     assert {m["status"] for m in data(history)["matches"]} == {"current", "superseded"}
     assert data(retry)["created"] is False
     assert data(quote)["matches"] == []
+    # A correction may omit optional tags without losing alternate index entries.
+    without_tags = {key: value for key, value in correction.items() if key != "tags"}
+    changed, retained = run(
+        db, call("memory_correct", id=successor, **without_tags),
+        call("memory_search", query="目錄", scope="project:demo"),
+    )
+    newest = data(changed)["id"]
+    assert [m["id"] for m in data(retained)["matches"]] == [newest]
+    cleared, = run(db, call("memory_correct", id=newest, **dict(without_tags, tags=[])))
+    removed, = run(db, call("memory_read", id=data(cleared)["id"]))
+    assert data(removed)["tags"] == []
     print("PASS: protocol, empty DB, categories, indexing, restart, source, history, and retries.")

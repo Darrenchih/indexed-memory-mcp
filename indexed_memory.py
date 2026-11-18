@@ -68,7 +68,8 @@ TOOLS = [
     tool("memory_write", "Save a confirmed record and its index in one local transaction.",
          TEXT_FIELDS, TEXT_FIELDS.keys() - {"tags"}),
     tool("memory_correct", "Replace the current version while retaining the original. "
-         "Keep the scope and provide the complete corrected record.",
+         "Keep the scope and provide the complete corrected record. "
+         "Omitted tags retain existing aliases; an explicit empty list removes them.",
          {"id": ID, **{key: value for key, value in TEXT_FIELDS.items() if key != "scope"}},
          (TEXT_FIELDS.keys() - {"scope", "tags"}) | {"id"}),
 ]
@@ -220,7 +221,10 @@ class Memory:
             return {"id": row.lastrowid, "created": True, "status": "current"}
 
     def correct(self, id, **record):
-        return self.save(scope=self.read(id)["scope"], supersedes=id, **record)
+        previous = self.read(id)
+        if "tags" not in record:
+            record["tags"] = previous["tags"]
+        return self.save(scope=previous["scope"], supersedes=id, **record)
 
 
 def dispatch(memory, message):
