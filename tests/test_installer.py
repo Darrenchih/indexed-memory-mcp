@@ -26,7 +26,8 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(hooks['Stop'][0]['hooks'][0]['command'],'echo original')
             self.assertTrue({'SessionStart','UserPromptSubmit','PostToolUse'}<=set(hooks))
             self.assertTrue((root/'program/memory_recovery.py').is_file())
-            self.assertEqual((root/'profile.txt').read_text().strip(),str(home))
+            # Hosted Windows TEMP may use an 8.3 alias while PowerShell expands it.
+            self.assertTrue(home.samefile(Path((root/'profile.txt').read_text().strip())))
 
     def test_installs_under_powershell_51_without_modifying_user_registration(self):
         with tempfile.TemporaryDirectory(prefix='memory installer ') as temp:
