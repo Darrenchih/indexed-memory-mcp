@@ -2,7 +2,10 @@
 param(
     [string]$DatabasePath = (Join-Path $env:LOCALAPPDATA 'indexed-memory\production\memory.sqlite3'),
     [string]$InstallDirectory = (Join-Path $env:LOCALAPPDATA 'Programs\indexed-memory-mcp'),
-    [string]$SkillsDirectory = (Join-Path $env:USERPROFILE '.agents\skills')
+    [string]$SkillsDirectory = (Join-Path $env:USERPROFILE '.agents\skills'),
+    [switch]$EnableRecoveryHooks,
+    [string]$CodexHome = '',
+    [string]$RecoveryStateDirectory = (Join-Path $env:LOCALAPPDATA 'indexed-memory\recovery')
 )
 $ErrorActionPreference = 'Stop'
 $pythonExe = (Get-Command python -ErrorAction Stop).Source
@@ -20,12 +23,27 @@ $InstallDirectory = [IO.Path]::GetFullPath($InstallDirectory)
 $DatabasePath = [IO.Path]::GetFullPath($DatabasePath)
 $skillTarget = Join-Path ([IO.Path]::GetFullPath($SkillsDirectory)) 'indexed-memory'
 New-Item -ItemType Directory -Force -Path $InstallDirectory, $skillTarget | Out-Null
-foreach ($file in @('indexed_memory.py', 'memory_admin.py')) {
+foreach ($file in @('indexed_memory.py', 'memory_admin.py', 'memory_recovery.py')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $InstallDirectory $file)
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'skills\indexed-memory\SKILL.md') -Destination (Join-Path $skillTarget 'SKILL.md')
-& $codexExe mcp add indexed-memory -- $pythonExe (Join-Path $InstallDirectory 'indexed_memory.py') --db $DatabasePath
-if ($LASTEXITCODE -ne 0) { throw 'Codex MCP registration failed.' }
+New-Item -ItemType Directory -Force -Path (Join-Path $InstallDirectory 'scripts') | Out-Null
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'scripts\install_recovery.py') -Destination (Join-Path $InstallDirectory 'scripts\install_recovery.py')
+$previousCodexProfile = $env:CODEX_HOME
+try {
+    if ($CodexHome) { $env:CODEX_HOME = [IO.Path]::GetFullPath($CodexHome) }
+    & $codexExe mcp add indexed-memory -- $pythonExe (Join-Path $InstallDirectory 'indexed_memory.py') --db $DatabasePath
+    if ($LASTEXITCODE -ne 0) { throw 'Codex MCP registration failed.' }
+} finally {
+    $env:CODEX_HOME = $previousCodexProfile
+}
 & $pythonExe (Join-Path $InstallDirectory 'memory_admin.py') diagnose --db $DatabasePath
 if ($LASTEXITCODE -ne 0) { throw 'Installation diagnostics failed.' }
+if ($EnableRecoveryHooks) {
+    $recoveryArguments = @((Join-Path $InstallDirectory 'scripts\install_recovery.py'), '--install-dir', $InstallDirectory,
+        '--skill', (Join-Path $skillTarget 'SKILL.md'), '--state-dir', ([IO.Path]::GetFullPath($RecoveryStateDirectory)))
+    if ($CodexHome) { $recoveryArguments += @('--codex-home', ([IO.Path]::GetFullPath($CodexHome))) }
+    & $pythonExe @recoveryArguments
+    if ($LASTEXITCODE -ne 0) { throw 'Recovery hook installation failed; existing trust was not changed.' }
+}
 Write-Output "Installed at $InstallDirectory. Database: $DatabasePath. Existing data is retained. Start a new Codex conversation."

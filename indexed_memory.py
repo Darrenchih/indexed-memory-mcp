@@ -64,7 +64,7 @@ ALIASES = {"type": "array", "items": string("Known name, alias, or path.", 300),
 TOOLS = [
     tool("memory_search", "Find compact index entries. Current entries only by default. "
          "Use one or a few keywords, preferably with an exact scope.",
-         {"query": string("Keywords, entity names, or aliases.", 160),
+         {"query": {**string("Keywords, entity names, or aliases. Omit for scoped listing.", 160), "minLength": 0},
           "scope": SCOPE, "kind": KIND,
           "limit": {"type": "integer", "minimum": 1, "maximum": 10},
           "include_history": {"type": "boolean"}, "max_chars": CHAR_BUDGET}, (), True),
@@ -113,7 +113,7 @@ def validate(value, schema, name="arguments"):
         for key, item in value.items():
             validate(item, fields[key], key)
     elif kind == "string":
-        if not value.strip() or len(value) > schema.get("maxLength", 12000):
+        if len(value.strip()) < schema.get("minLength", 1) or len(value) > schema.get("maxLength", 12000):
             raise ValueError(f"{name} is empty or too long")
         if "enum" in schema and value not in schema["enum"]:
             raise ValueError(f"{name} must be one of: {', '.join(schema['enum'])}")
@@ -283,6 +283,7 @@ class Memory:
         return result
 
     def search(self, query="", scope=None, kind=None, limit=5, include_history=False, max_chars=4000):
+        query = normalized(query)
         if not (query or scope or kind):
             raise ValueError("Provide a query, scope, or kind to search.")
         filters, parameters = [], []

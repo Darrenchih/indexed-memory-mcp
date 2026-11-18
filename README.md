@@ -179,3 +179,75 @@ The character budget covers the serialized JSON document in MCP `content[0].text
 including its metadata and escaped body. It excludes the surrounding MCP and
 JSON-RPC wire envelopes. Identity search also cross-checks unregistered current
 record scopes, so partial registration cannot hide a same-name legacy project.
+
+
+## Recovery after repeated context compaction
+
+The companion Skill treats conversation summaries as cached hints. When a
+resumed answer depends on earlier project rules, it revalidates the current
+scoped index through MCP before using those rules. An explicit project name
+always takes precedence over a previous scope hint. Ambiguous or missing evidence
+requires clarification; temporary exceptions never become permanent records.
+
+Optional Codex lifecycle hooks restore a small recovery instruction after each
+root compaction, at session start/resume, and for memory-dependent user prompts:
+
+```powershell
+powershell.exe -NoProfile -File .\install.ps1 -EnableRecoveryHooks
+```
+
+Default locations are `%LOCALAPPDATA%\Programs\indexed-memory-mcp`,
+`%LOCALAPPDATA%\indexed-memory\production\memory.sqlite3`,
+`%USERPROFILE%\.agents\skills\indexed-memory\SKILL.md`,
+`%USERPROFILE%\.codex\hooks.json`, and
+`%LOCALAPPDATA%\indexed-memory\recovery` for disposable session hints.
+Use `-CodexHome` for a different Codex profile; MCP registration and hook
+installation target that same profile. Existing unrelated hooks are preserved;
+a changed existing hooks file is backed up next to it.
+
+**Installation does not grant hook trust.** Review the three definitions named
+`Indexed memory recovery` in Codex Hooks and approve their exact definitions.
+Until trusted, Codex skips them; the Skill alone cannot guarantee automatic
+recovery. Changing a hook definition can require renewed approval. The tested
+Windows desktop backend was 0.169.0-alpha.11.1. Older hosts without these events
+need their own compatibility verification.
+
+The helper never opens chat transcripts. It stores only up to three scope IDs,
+ambiguity/temporary flags, a compaction count and a hashed turn ID under a hashed
+session ID. These are lookup hints, not evidence or long-term memory. Updates
+are atomic and serialized with OS locks. Subagent events are ignored. Each
+recovery uses at most three searches, two body reads and 8,000 returned text
+characters. Lifecycle execution is deterministic when supported and trusted;
+model compliance remains behavior requiring measurement.
+
+To disable recovery, remove only the three owned handler groups from hooks.json
+(or restore the installer's backup if no later hook changes need preserving).
+Keep unrelated handlers. The helper and recovery state directory can then be
+removed; the production database is independent and is retained.
+
+### Real compaction evaluation
+
+```powershell
+python -X utf8 scripts/evaluate_compaction.py --codex C:\path\to\codex.exe --output C:\synthetic-results --rounds 5 --recovery --probes
+```
+
+The runner uses the public app-server protocol and waits for actual completed
+contextCompaction events. It creates a temporary Codex profile, synthetic SQLite
+DB and a copy of only the selected companion guide; it does not copy auth files,
+user hooks, configuration or history. Existing host access credentials are passed
+in memory through the documented external-auth API. Only the runner's reviewed
+session hooks receive a test-only trust bypass; production trust is unchanged.
+Each round changes a synthetic confirmed rule outside the chat, so an unchanged
+answer fails. Scoring requires actual scoped MCP evidence and the final answer,
+counts text returned, rejects writes/errors and checks temporary exceptions,
+same-name ambiguity, unknown projects and unrelated prompts. Use `--skill` to
+select a saved baseline guide and omit `--recovery` for comparison. Traces must
+stay outside the checkout and can be deleted after inspection.
+
+App-server tests exercise the installed desktop backend executable; they do not
+prove that the desktop UI has approved the production hook definitions, or that
+every future compaction/model/prompt will behave correctly. See the verification
+report for measured outcomes and remaining activation steps.
+
+References: [Codex hooks](https://learn.chatgpt.com/docs/hooks),
+[public app-server protocol](https://learn.chatgpt.com/docs/app-server).

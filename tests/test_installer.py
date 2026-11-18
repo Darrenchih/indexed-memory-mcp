@@ -11,6 +11,23 @@ POWERSHELL=Path(os.environ.get('SystemRoot','C:/Windows'))/'System32/WindowsPowe
 
 @unittest.skipUnless(sys.platform=='win32' and POWERSHELL.exists(),'Windows PowerShell 5.1 only')
 class InstallerTests(unittest.TestCase):
+    def test_optional_recovery_hook_install_preserves_existing_definitions(self):
+        with tempfile.TemporaryDirectory(prefix='memory hooks installer ') as temp:
+            root=Path(temp); binary=root/'bin';binary.mkdir()
+            (binary/'codex.cmd').write_text('@echo off\n@echo %CODEX_HOME%>"%INSTALL_TEST_PROFILE%"\n@exit /b 0\n',encoding='ascii')
+            home=root/'codex';home.mkdir();(home/'hooks.json').write_text('{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo original"}]}]}}')
+            env=os.environ.copy();env['PATH']=str(binary)+os.pathsep+env['PATH'];env['INSTALL_TEST_PROFILE']=str(root/'profile.txt')
+            result=subprocess.run([str(POWERSHELL),'-NoProfile','-ExecutionPolicy','Bypass','-File',str(ROOT/'install.ps1'),
+                '-InstallDirectory',str(root/'program'),'-SkillsDirectory',str(root/'skills'),'-DatabasePath',str(root/'data/memory.sqlite3'),
+                '-EnableRecoveryHooks','-CodexHome',str(home),'-RecoveryStateDirectory',str(root/'state')],env=env,capture_output=True,encoding='utf-8',errors='replace',timeout=30)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            import json
+            hooks=json.loads((home/'hooks.json').read_text())['hooks']
+            self.assertEqual(hooks['Stop'][0]['hooks'][0]['command'],'echo original')
+            self.assertTrue({'SessionStart','UserPromptSubmit','PostToolUse'}<=set(hooks))
+            self.assertTrue((root/'program/memory_recovery.py').is_file())
+            self.assertEqual((root/'profile.txt').read_text().strip(),str(home))
+
     def test_installs_under_powershell_51_without_modifying_user_registration(self):
         with tempfile.TemporaryDirectory(prefix='memory installer ') as temp:
             root=Path(temp); binary=root/'bin'; binary.mkdir()

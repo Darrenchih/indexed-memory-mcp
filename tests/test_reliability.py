@@ -204,6 +204,16 @@ class ReliabilityTests(unittest.TestCase):
         self.assertLessEqual(len(chunk['content'][0]['text']),1000)
         self.assertTrue(json.loads(chunk['content'][0]['text'])['body_truncated'])
 
+    def test_empty_optional_query_is_scoped_listing_not_global_dump(self):
+        self.memory.save(**RECORD)
+        result=dispatch(self.memory,{'id':3,'method':'tools/call','params':{
+            'name':'memory_search','arguments':{'scope':'project:alpha','query':''}}})['result']
+        self.assertFalse(result.get('isError',False))
+        self.assertEqual(len(json.loads(result['content'][0]['text'])['matches']),1)
+        invalid=dispatch(self.memory,{'id':4,'method':'tools/call','params':{
+            'name':'memory_search','arguments':{'query':'   '}}})['result']
+        self.assertTrue(invalid['isError'])
+
 
 if __name__ == '__main__':
     unittest.main()
