@@ -50,6 +50,10 @@ behavior. Returned characters are MCP response text lengths, not total model
 context or token counts. Successful retrieval can increase response size when
 previously missed indexes are restored; this is not a regression in accuracy.
 
+## Historical validation boundary
+
+The limitations below describe the earlier validation stage. Later restart evidence is in docs/reliability-validation.md; current trusted hooks and direct desktop new-chat acceptance are in docs/compaction-verification.md.
+
 ## Re-run and limits
 
 Run both commands documented in README; CI runs both on Windows and Ubuntu.

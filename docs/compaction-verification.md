@@ -45,3 +45,22 @@ After the user authorized activation, normal CLI /hooks showed Trusted and a fre
 This closes the pending production trust activation step. Runtime proof uses the installed desktop backend through public app-server with ordinary user hooks, not a separately created desktop UI conversation. The earlier six-compaction isolated regression remains the repeated-compaction evidence. Unrelated pre-existing cad MCP startup warning was observed and left unchanged.
 
 Evidence outside Git: approved-recovery/hooks.json and approved-recovery/runtime/results.json.
+
+
+## Direct desktop blank-chat acceptance — 2026-11-18
+
+Completed after hook trust activation using the installed Skill and MCP. A first desktop chat received a natural request to remember synthetic project desktop-final-alpha (示範目錄 / 霧杉型錄), with UTF-8 CSV,47-row preview and offline operation. It automatically read the Skill and successfully called scope_upsert and memory_write. No Skill was named in the user's prompt.
+
+Three independent chats were then opened through the desktop New chat button, using headless semantic UI operations. They had no delegated source-thread marker and made no read_thread calls. No old messages, rule values or manual Skill name were inserted into their first prompt. Ordinary installed session hooks and machine instructions were retained.
+
+| Fresh desktop prompt | Observed result | MCP calls | Returned text characters | Body reads |
+|---|---|---:|---:|---:|
+| 繼續上次的示範目錄 | CSV/47/offline, correct unique scope | 2 | 719 | 0 |
+| 繼續霧杉型錄，正式匯出格式和預覽上限是什麼？ | Current TSV/53/offline after permanent correction and one-time JSON/2 exception | 2 | 779 | 0 |
+| 繼續上次的示範目錄 (after registering independent same-name beta) | Asked alpha or beta; applied neither rule | 1 | 427 | 0 |
+
+All three independently read the installed Skill, made successful actual indexed-memory MCP calls and made no persistent writes. The later natural history follow-up searched include_history and read the two version bodies: superseded CSV/47 and current TSV/53, with the stored correction source. No invented original message link was claimed. The temporary-exception turn made no write, and the synthetic DB retained exactly three records: alpha original, alpha replacement and independent beta XML/9.
+
+A preliminary chat created with the desktop thread tool also triggered Skill/MCP, but read the delegated source chat; it was excluded from the three clean acceptance cases above. Follow-up thread messages can carry delegation metadata; this does not change the separately saved first-turn evidence.
+
+Production registration was restored to the stable production SQLite path and both memory and scope_identity tables were verified empty. Synthetic DB, tool traces and local JSON evidence stay outside Git. Offline suite rerun: ten scripts passed (65 unittest cases plus protocol and eight retrieval scenarios). No new reboot was performed in this run; previous reboot evidence is separate. This closes the pending direct desktop blank-chat acceptance, without claiming universal trigger reliability.

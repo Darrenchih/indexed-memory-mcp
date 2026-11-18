@@ -81,5 +81,7 @@ outside Git. The verifier reports Windows reboot, application restart and fresh
 blank recall as passed. No real conversation history was imported.
 
 The final global MCP registration is restored to the empty production database.
-No changes are pushed or merged. Updated GitHub matrix execution remains pending;
+The earlier local-only boundary is superseded by the latest desktop acceptance
+and publication entry in docs/compaction-verification.md. At that earlier stage,
+updated GitHub matrix execution remained pending;
 the supplied original Actions run had already passed Windows and Ubuntu.
