@@ -102,3 +102,69 @@ and retries. It uses a temporary database with synthetic records.
 The retrieval regression also measures correct hits, wrong hits, misses, and
 returned index characters across eight synthetic cases. Character counts are
 response sizes, not tokenizer counts or total model context.
+## Maintenance and recovery
+
+On Windows, `powershell -ExecutionPolicy Bypass -File .\install.ps1` installs the
+server, maintenance CLI and Skill at stable paths, checks Python/FTS5, and
+registers the explicit production database. Parameters `-DatabasePath`,
+`-InstallDirectory` and `-SkillsDirectory` support alternate installations.
+Installation retains existing databases; start a fresh Codex conversation.
+
+Run the following with the installed Python and `memory_admin.py`:
+
+```powershell
+$admin = Join-Path $env:LOCALAPPDATA 'Programs\indexed-memory-mcp\memory_admin.py'
+$db = Join-Path $env:LOCALAPPDATA 'indexed-memory\production\memory.sqlite3'
+python $admin diagnose --db $db
+python $admin check --db $db
+python $admin backup --db $db --to C:\memory-backups\memory-20261118.sqlite3
+python $admin restore --from C:\memory-backups\memory-20261118.sqlite3 --to C:\memory-backups\restored.sqlite3
+```
+
+Backup and restore refuse existing destination files, including the live DB.
+To use a restored database, register its path with `codex mcp add` and start a
+new session. Health checks validate SQLite, version foreign keys and the FTS
+external-content index. The FTS integrity command requires database write access;
+it is rolled back without changing records. Diagnostics return runtime and file
+status, never record bodies. A missing file is not created by maintenance.
+
+## Stable identities and bounded recall
+
+`memory_scope_upsert` registers a stable `project:<id>` or `workspace:<id>`,
+display name, known aliases, optional paths and source. Rename/relocation retains
+prior names and paths. Paths are identifiers, not permission to scan directories.
+`memory_scope_search` returns bounded identity candidates and flags ambiguity.
+Existing records work without registration. Never use a display name as proof
+that two projects are identical.
+
+`memory_search` and `memory_scope_search` default to 4000 serialized response
+characters and five matches; `max_chars` accepts 512 through 16000. Truncated
+candidate sets are flagged; they are not proof of unique identity. Search entries
+remain whole and contain no body. `memory_read` defaults to 4000 characters and
+returns `body_truncated`, `body_offset`, and `next_offset`; continue explicitly
+when details require another body chunk. Internal corrections and amendments
+always preserve the complete original body regardless of read chunking.
+
+`memory_amend` adds a confirmed supplement as a new version retaining the prior
+body. `memory_correct` permanently replaces it. Previous versions retain their
+sources and version links. Writes with `lifetime: session` are rejected: a
+one-time exception belongs in conversation context. This guard depends on the
+agent classifying the user's intent correctly; the server does not guess it from
+natural language. Concurrent conflicting corrections have a single winner;
+repeat identical requests are idempotent and never revive superseded versions.
+
+## Extended validation
+
+```sh
+python -X utf8 tests/run_all.py
+python -X utf8 scripts/evaluate_agents.py --server indexed_memory.py --output /absolute/synthetic-results --repeats 3
+```
+
+The local suite is offline and uses disposable synthetic databases. The optional
+agent runner launches fresh authenticated local Codex CLI sessions, makes a fresh
+synthetic database per case, ignores user MCP configuration, and does not alter
+production registration. Run it with the installed companion Skill; preserve a
+baseline Skill/server to compare versions. Results include actual MCP calls,
+expected constraints, forbidden writes, returned characters and tool failures.
+Saved transcripts belong outside the checkout. CLI results are not desktop
+restart or reboot evidence; desktop acceptance is recorded separately.

@@ -16,5 +16,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -X utf8 tests/test_indexed_memory.py
-      - run: python -X utf8 tests/test_retrieval.py
+      - run: python -X utf8 tests/run_all.py
