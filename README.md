@@ -4,6 +4,11 @@ A local long-term memory server and companion agent Skill. Store full records
 in SQLite, search compact index entries, and expand the original only when needed.
 Start with an empty database and use the same memory across sessions on one machine.
 
+An optional [instructions-only Plugin](docs/portable-plugin.md) packages the
+generic Skill without any database, account connection or machine configuration.
+It needs no separate phone app. Installing this package does not itself add
+persistent storage or guarantee availability in every ChatGPT/mobile conversation.
+
 ## Install in Codex
 
 Use Python 3.12 with SQLite FTS5 and the trigram tokenizer. No Python packages

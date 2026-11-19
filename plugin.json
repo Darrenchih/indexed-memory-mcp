@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "indexed-memory-workflow",
+  "version": "1.0.0",
+  "description": "Generic indexed-memory workflow instructions. Requires separately available memory tools for persistent recall and saving; contains no memory database or account connection.",
+  "keywords": ["memory", "workflow", "skills"]
+}

@@ -17,3 +17,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -X utf8 tests/run_all.py
+      - run: python -X utf8 scripts/export_plugin.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indexed-memory-plugin-${{ runner.os }}
+          path: artifacts/indexed-memory-plugin.zip
+          if-no-files-found: error
